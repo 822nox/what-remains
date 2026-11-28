@@ -186,15 +186,15 @@ function humOn(){ if(!ac||hum) return; var o=ac.createOscillator(), g=ac.createG
   var f=ac.createBiquadFilter(); f.type='lowpass'; f.frequency.value=300; o.connect(f); f.connect(g); g.connect(ac.destination); o.start(); hum={o:o,g:g}; }
 function humSet(p){ if(!hum) return; hum.g.gain.setTargetAtTime(p*0.06, ac.currentTime, .05); hum.o.frequency.setTargetAtTime(55+p*60, ac.currentTime, .05); }
 function humOff(){ if(!hum) return; var h=hum; hum=null; h.g.gain.setTargetAtTime(0, ac.currentTime, .05); setTimeout(function(){ h.o.stop(); }, 400); }
-function chime(){ bell(1318.5,0,.08); bell(1760,.11,.07); }
+function chime(){ bell(784,0,.08); bell(1047,.12,.07); }
 function bell(f,delay,v){ if(!ac) return; var t=ac.currentTime+delay;
-  [[1,1],[2.76,0.25],[5.4,0.08]].forEach(function(h){ var o=ac.createOscillator(), g=ac.createGain(); o.frequency.value=f*h[0];
+  [[1,1],[2,0.12]].forEach(function(h){ var o=ac.createOscillator(), g=ac.createGain(); o.frequency.value=f*h[0];
     g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(v*h[1],t+.005); g.gain.exponentialRampToValueAtTime(.0001,t+.7/h[0]+.15);
     o.connect(g); g.connect(ac.destination); o.start(t); o.stop(t+1); }); }
 function swoosh(){ if(!ac) return; var t=ac.currentTime, len=Math.floor(ac.sampleRate*.3), b=ac.createBuffer(1,len,ac.sampleRate), x=b.getChannelData(0);
   for(var i=0;i<len;i++) x[i]=Math.random()*2-1;
   var s=ac.createBufferSource(), f=ac.createBiquadFilter(), g=ac.createGain(); s.buffer=b; f.type='bandpass'; f.Q.value=2;
-  f.frequency.setValueAtTime(500,t); f.frequency.exponentialRampToValueAtTime(3800,t+.22);
+  f.frequency.setValueAtTime(400,t); f.frequency.exponentialRampToValueAtTime(2200,t+.22);
   g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(.16,t+.06); g.gain.exponentialRampToValueAtTime(.001,t+.28);
   s.connect(f); f.connect(g); g.connect(ac.destination); s.start(t); }
 function trash(){ if(!ac) return; var t=ac.currentTime, len=Math.floor(ac.sampleRate*.5), b=ac.createBuffer(1,len,ac.sampleRate), x=b.getChannelData(0);
@@ -265,7 +265,7 @@ async function openRecord(){
     if(m.from==='me') swoosh(); else chime();
     log.scrollTop=log.scrollHeight;
   }
-  if(ep.seen){ await sleep(1200); log.insertAdjacentHTML('beforeend','<div class="seen">'+esc(ep.seen)+'</div>'); tone(2000,.04,.025); }
+  if(ep.seen){ await sleep(1200); log.insertAdjacentHTML('beforeend','<div class="seen">'+esc(ep.seen)+'</div>'); tone(880,.12,.02); }
   if(ep.noReply){
     await sleep(1600); typing(true); await sleep(3200); typing(false);
     log.insertAdjacentHTML('beforeend','<div class="gap">no reply</div>');
