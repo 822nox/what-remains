@@ -52,6 +52,16 @@ window.CONTENT = {
     }
   ],
 
+  // 大屏幕 screen.html 上漂浮的回忆句子
+  screenMemories: [
+    "we talked until 3am",
+    "they said they were glad they met me",
+    "they always replied straight away",
+    "I wasn't upset at all",
+    "I waited for a reply all night",
+    "they were typing for a long time"
+  ],
+
   texts: {
     openRecord: "OPEN THE RECORD",
     afterDelete: "The words are gone.<br>The times, the gaps and the empty spaces are still here.",
