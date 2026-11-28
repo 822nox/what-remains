@@ -79,7 +79,30 @@ function noiseOn(){ if(!AC||AC.state!=='running'||nNode) return; nNode=AC.create
   nGain=AC.createGain(); nGain.gain.value=0; nNode.connect(nGain); nGain.connect(AC.destination); nNode.start(); }
 function noiseLevel(v){ if(nGain) nGain.gain.setTargetAtTime(v, AC.currentTime, 0.15); }
 function noiseOff(){ if(!nNode) return; var n=nNode; nGain.gain.setTargetAtTime(0,AC.currentTime,0.08); setTimeout(function(){ try{n.stop();}catch(e){} },400); nNode=null; nGain=null; }
-var once={};
+var once={}, flashes=[], lastSound=0;
+// Sound only happens where the two people's rings cross: that is where a memory is made.
+function crossings(c){
+  var maxR=Math.max(W,H)*0.75, t=now();
+  for(var i=0;i<rings.length;i++){ var R=rings[i]; if(R.heard) continue;
+    for(var j=0;j<rings.length;j++){ var Q=rings[j]; if(Q.side===R.side) continue;
+      var dx=Q.x-R.x, dy=Q.y-R.y, d=Math.sqrt(dx*dx+dy*dy);
+      if(d<1 || d>R.r+Q.r || d<Math.abs(R.r-Q.r)) continue;
+      R.heard=true; Q.heard=true;
+      var life=Math.min(1-R.r/maxR, 1-Q.r/maxR); if(life<=0.05) break;
+      var a=(R.r*R.r-Q.r*Q.r+d*d)/(2*d), h=Math.sqrt(Math.max(0,R.r*R.r-a*a)), mx=R.x+a*dx/d, my=R.y+a*dy/d;
+      flashes.push({x:mx-h*dy/d, y:my+h*dx/d, t:t, k:life}); flashes.push({x:mx+h*dy/d, y:my-h*dx/d, t:t, k:life});
+      if(R.first||Q.first){ blip(660,0.18,0.09); setTimeout(function(){ blip(990,0.3,0.09); },130); }
+      else if(t-lastSound>45){ lastSound=t; blip((R.side==='A'?520:390)*(1+c*0.6)*pick([1,1.25,1.5]), 0.15+(1-c)*0.3, 0.05*Math.max(0.25,life)); }
+      break;
+    }
+  }
+}
+function drawFlashes(){
+  var t=now();
+  flashes=flashes.filter(function(f){ var k=1-(t-f.t)/1400; if(k<=0) return false;
+    g.fillStyle=rgba(PAL.M, 60*k*f.k); g.beginPath(); g.arc(f.x,f.y,10*(1.4-k),0,7); g.fill();
+    g.fillStyle=rgba(PAL.M, 230*k*f.k); g.beginPath(); g.arc(f.x,f.y,3,0,7); g.fill(); return true; });
+}
 function onceAt(key, cond, fn){ if(cond && !once[key]){ once[key]=true; fn(); } }
 
 // ---- state ----
@@ -87,7 +110,7 @@ var stage=0, stageStart=0, rings=[], lastEmit=0, toggle=false, memTint=0, lastUs
 var srcA, srcB;
 function reset(){
   rings=[]; memTint=0; lastUserRing=null;
-  srcA={x:W*0.85, y:H/2}; srcB={x:W*0.15, y:H/2};
+  srcA={x:W*0.64, y:H/2}; srcB={x:W*0.36, y:H/2}; flashes=[];
 }
 function now(){ return performance.now(); }
 function S(){ return STAGES[stage].key; }
@@ -95,7 +118,9 @@ function T(){ return (now()-stageStart)/1000; }
 function P(){ return clamp(T()/STAGES[stage].dur, 0, 1); }
 function go(i){
   stage=i; stageStart=now(); once={};
-  if(S()==='meet'){ reset(); noiseOff(); blip(660,0.18,0.09); setTimeout(function(){ blip(990,0.3,0.09); },130); }
+  if(S()==='meet'){ reset(); noiseOff();
+    var r1=emit(srcA,'A',0,'hi!'), r2=emit(srcB,'B',0,'hey');
+    r1.v=r2.v=2.4; r1.first=r2.first=true; r1.ang=-2.2; r2.ang=0.9; lastEmit=now()+1200; }
   if(S()==='silence'){
     lastUserRing=emit(srcA,'A',0,'how have you been?');
     lastUserRing.v=0.5; lastUserRing.big=true; lastUserRing.ang=-Math.PI/2;
@@ -127,13 +152,12 @@ function emit(src, side, c, txt){
     ang:Math.random()*Math.PI*2, seed:Math.random()*1000, amp:5+13*c, lobes:3+Math.floor(Math.random()*4),
     spin:(Math.random()<.5?-1:1)*(1.6+2*c)};
   rings.push(R);
-  blip((side==='A'?520:390)*(1+c*0.6)*pick([1,1.25,1.5]), 0.15+(1-c)*0.3, 0.045);
   if(rings.length>70) rings.splice(rings.findIndex(function(r){ return r!==lastUserRing; }),1);
   return R;
 }
 function moveSources(){
   var s=S(), p=P(), t=now()/1000, d;
-  if(s==='meet') d=lerp(W*0.7, W*0.06, ease(p));
+  if(s==='meet') d=lerp(W*0.28, W*0.06, ease(p));
   else if(s==='close') d=W*0.06+18*Math.sin(t*1.7);
   else if(s==='drift') d=lerp(W*0.06, W*0.72, ease(p));
   else return;
@@ -210,6 +234,7 @@ function frame(){
     return drawRing(R, k*fadeAll);
   });
 
+  crossings(c); drawFlashes();
   var onA=1, onB=1;
   if(s==='silence') onB=(t>2.6 && t<5.4) ? 1 : 1-0.7*p;
   drawSource(srcB,'B',onB*fadeAll);
