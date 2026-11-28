@@ -14,6 +14,7 @@
 </head>
 <body>
 <canvas id="c"></canvas>
+<div id="snd" style="position:fixed;left:50%;top:22px;transform:translateX(-50%);font:11px -apple-system,Helvetica,sans-serif;letter-spacing:.2em;color:#8a8780;transition:opacity 1s">CLICK ONCE FOR SOUND</div>
 <div class="corner"><img src="qr.png" onerror="this.remove()" alt="">SCAN TO OPEN THE RECORD</div>
 <script>
 // Auto-playing loop, no interaction: two people meet, get close, drift apart, go quiet. Then it starts again.
@@ -51,6 +52,36 @@ function noise(x,y){ y=y||0; var i=Math.floor(x), j=Math.floor(y), fx=x-i, fy=y-
   return lerp(lerp(hash(i,j),hash(i+1,j),u), lerp(hash(i,j+1),hash(i+1,j+1),u), v); }
 function fmt(d){ return d.getDate()+' '+MONTHS[d.getMonth()]+' '+d.getFullYear(); }
 
+
+// ---- sound (click once anywhere to turn on; browsers block sound until then) ----
+var AC=null, nBuf=null, nNode=null, nGain=null;
+function audioStart(){
+  try{ if(navigator.audioSession) navigator.audioSession.type='playback'; }catch(e){}
+  if(!AC){ try{ AC=new (window.AudioContext||window.webkitAudioContext)(); }catch(e){ AC=null; } }
+  if(AC && AC.state==='suspended') AC.resume();
+  var h=document.getElementById('snd'); if(h) h.style.opacity=0;
+}
+addEventListener('pointerdown', audioStart); addEventListener('keydown', audioStart);
+function blip(f,d,v,type){ if(!AC||AC.state!=='running') return; var t=AC.currentTime, o=AC.createOscillator(), gg=AC.createGain();
+  o.type=type||'sine'; o.frequency.value=f; gg.gain.setValueAtTime(0,t); gg.gain.linearRampToValueAtTime(v,t+0.01); gg.gain.exponentialRampToValueAtTime(0.0001,t+d);
+  o.connect(gg); gg.connect(AC.destination); o.start(t); o.stop(t+d+0.05); }
+function bell(f,delay,v){ if(!AC||AC.state!=='running') return; var t=AC.currentTime+delay;
+  [[1,1],[2.76,0.25],[5.4,0.08]].forEach(function(h){ var o=AC.createOscillator(), gg=AC.createGain(); o.frequency.value=f*h[0];
+    gg.gain.setValueAtTime(0,t); gg.gain.linearRampToValueAtTime(v*h[1],t+0.005); gg.gain.exponentialRampToValueAtTime(0.0001,t+0.7/h[0]+0.15);
+    o.connect(gg); gg.connect(AC.destination); o.start(t); o.stop(t+1); }); }
+function chime(){ bell(1318.5,0,0.08); bell(1760,0.11,0.07); }
+function getBuf(){ if(!nBuf){ nBuf=AC.createBuffer(1,AC.sampleRate*2,AC.sampleRate); var d=nBuf.getChannelData(0); for(var i=0;i<d.length;i++) d[i]=Math.random()*2-1; } return nBuf; }
+function swoosh(){ if(!AC||AC.state!=='running') return; var t=AC.currentTime, s=AC.createBufferSource(), f=AC.createBiquadFilter(), gg=AC.createGain();
+  s.buffer=getBuf(); f.type='bandpass'; f.Q.value=2; f.frequency.setValueAtTime(500,t); f.frequency.exponentialRampToValueAtTime(3800,t+0.22);
+  gg.gain.setValueAtTime(0,t); gg.gain.linearRampToValueAtTime(0.16,t+0.06); gg.gain.exponentialRampToValueAtTime(0.001,t+0.28);
+  s.connect(f); f.connect(gg); gg.connect(AC.destination); s.start(t); s.stop(t+0.3); }
+function noiseOn(){ if(!AC||AC.state!=='running'||nNode) return; nNode=AC.createBufferSource(); nNode.buffer=getBuf(); nNode.loop=true;
+  nGain=AC.createGain(); nGain.gain.value=0; nNode.connect(nGain); nGain.connect(AC.destination); nNode.start(); }
+function noiseLevel(v){ if(nGain) nGain.gain.setTargetAtTime(v, AC.currentTime, 0.15); }
+function noiseOff(){ if(!nNode) return; var n=nNode; nGain.gain.setTargetAtTime(0,AC.currentTime,0.08); setTimeout(function(){ try{n.stop();}catch(e){} },400); nNode=null; nGain=null; }
+var once={};
+function onceAt(key, cond, fn){ if(cond && !once[key]){ once[key]=true; fn(); } }
+
 // ---- state ----
 var stage=0, stageStart=0, rings=[], lastEmit=0, toggle=false, memTint=0, lastUserRing=null;
 var srcA, srcB;
@@ -63,11 +94,12 @@ function S(){ return STAGES[stage].key; }
 function T(){ return (now()-stageStart)/1000; }
 function P(){ return clamp(T()/STAGES[stage].dur, 0, 1); }
 function go(i){
-  stage=i; stageStart=now();
-  if(S()==='meet') reset();
+  stage=i; stageStart=now(); once={};
+  if(S()==='meet'){ reset(); noiseOff(); blip(660,0.18,0.09); setTimeout(function(){ blip(990,0.3,0.09); },130); }
   if(S()==='silence'){
     lastUserRing=emit(srcA,'A',0,'how have you been?');
     lastUserRing.v=0.5; lastUserRing.big=true; lastUserRing.ang=-Math.PI/2;
+    swoosh(); noiseOn();
   }
 }
 function closeness(){
@@ -95,6 +127,7 @@ function emit(src, side, c, txt){
     ang:Math.random()*Math.PI*2, seed:Math.random()*1000, amp:5+13*c, lobes:3+Math.floor(Math.random()*4),
     spin:(Math.random()<.5?-1:1)*(1.6+2*c)};
   rings.push(R);
+  blip((side==='A'?520:390)*(1+c*0.6)*pick([1,1.25,1.5]), 0.15+(1-c)*0.3, 0.045);
   if(rings.length>70) rings.splice(rings.findIndex(function(r){ return r!==lastUserRing; }),1);
   return R;
 }
@@ -186,8 +219,11 @@ function frame(){
     if(t>1.2){ var a=140*(1-decay)*clamp((t-1.2)/0.4,0,1); text('Seen 23:47', srcA.x, srcA.y+30, 11, PAL.ink, a, 'center'); }
     if(t>2.6 && t<5.4) drawTyping(srcB.x, srcB.y+50, personColor('B'), 230);
     drawSnow(110*decay);
+    noiseLevel(0.1*decay);
+    onceAt('seen', t>1.2, function(){ blip(2000,0.04,0.025); });
+    onceAt('typing', t>2.6, function(){ blip(1500,0.03,0.02); setTimeout(function(){ blip(1500,0.03,0.02); },140); });
   }
-  if(s==='fade') drawSnow(110*(1-p));
+  if(s==='fade'){ drawSnow(110*(1-p)); noiseLevel(0.1*(1-p)); }
 
   text('WHAT REMAINS BETWEEN US', 24, 22, 11, PAL.ink, 90);
   text(fmt(storyDate()), W-24, 22, 12, PAL.ink, 110*fadeAll, 'right');
