@@ -21,7 +21,7 @@ window.CONTENT = {
   episodes: [
     {
       date: "25 Dec 2023",
-      remember: ["We talked until 3am.", "I think they said they were glad they met me."],
+      remember: ["We talked until 3am.", "I think they said they were glad we met."],
       chat: [
         { from: "them", text: "Merry Christmas! nice meeting you today", time: "22:14" },
         { from: "me",   text: "you too. that karaoke was terrible", time: "22:16" },
@@ -55,7 +55,7 @@ window.CONTENT = {
   // 大屏幕 screen.html 上漂浮的回忆句子
   screenMemories: [
     "we talked until 3am",
-    "they said they were glad they met me",
+    "they said they were glad we met",
     "they always replied straight away",
     "I wasn't upset at all",
     "I waited for a reply all night",
