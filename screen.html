@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>What Remains Between Us · memory</title>
+<style>
+  html,body{margin:0; height:100%; background:#050508; overflow:hidden; cursor:none}
+  canvas{display:block; width:100vw; height:100vh}
+  .corner{position:fixed; right:4vw; bottom:5vh; text-align:center; color:#8a8a99;
+    font:13px/1.5 -apple-system,Helvetica,Arial,sans-serif; letter-spacing:.2em}
+  .corner img{display:block; width:14vh; height:14vh; margin:0 auto 12px; background:#fff; padding:8px; border-radius:6px}
+  .title{position:fixed; left:4vw; top:5vh; color:#55555f; font:12px -apple-system,Helvetica,Arial,sans-serif; letter-spacing:.3em}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div class="title">WHAT REMAINS BETWEEN US</div>
+<!-- Put qr.png in this folder and it shows up here -->
+<div class="corner"><img src="qr.png" onerror="this.remove()" alt="">SCAN TO OPEN THE RECORD</div>
+<script src="content.js"></script>
+<script>
+// Loop: two blurry light traces drift close and apart; remembered lines surface and fade.
+const C=window.CONTENT, cv=document.getElementById('c'), g=cv.getContext('2d');
+let W,H,dpr;
+function size(){ dpr=devicePixelRatio||1; W=cv.width=innerWidth*dpr; H=cv.height=innerHeight*dpr; g.fillStyle='#050508'; g.fillRect(0,0,W,H); }
+addEventListener('resize', size); size();
+
+const A={col:[123,92,255]}, B={col:[150,150,170]};
+const lines=[]; let nextLine=2000;
+
+function pos(t, ph){
+  // closeness cycles slowly: together -> apart -> together
+  const close = Math.sin(t*0.00009)*.5+.5;
+  const cx=W/2 + Math.sin(t*0.00013+ph)*W*.22, cy=H/2 + Math.cos(t*0.00011+ph*1.7)*H*.18;
+  const sep = (0.05 + 0.33*(1-close))*W;
+  return {cx,cy,sep,close};
+}
+function dot(x,y,col,a,r){
+  g.beginPath(); g.fillStyle=`rgba(${col},${a})`;
+  g.shadowColor=`rgba(${col},${a})`; g.shadowBlur=r*4;
+  g.arc(x,y,r,0,7); g.fill();
+}
+function frame(t){
+  // slow fade = memory dissolving
+  g.shadowBlur=0; g.fillStyle='rgba(5,5,8,0.035)'; g.fillRect(0,0,W,H);
+  const p=pos(t,0), ang=t*0.0003;
+  const ax=p.cx+Math.cos(ang)*p.sep/2, ay=p.cy+Math.sin(ang)*p.sep/2;
+  const bx=p.cx-Math.cos(ang)*p.sep/2, by=p.cy-Math.sin(ang)*p.sep/2;
+  // flicker: traces break up when apart (scattered, unreliable)
+  const jitter=(1-p.close)*6*dpr;
+  const r=3*dpr;
+  if(Math.random()>0.25*(1-p.close)) dot(ax+(Math.random()-.5)*jitter, ay+(Math.random()-.5)*jitter, A.col.join(','), .55, r);
+  if(Math.random()>0.25*(1-p.close)) dot(bx+(Math.random()-.5)*jitter, by+(Math.random()-.5)*jitter, B.col.join(','), .45, r);
+  if(p.close>.8) dot((ax+bx)/2,(ay+by)/2,'200,170,255',.12*(p.close-.8)*5, r*3);
+
+  // remembered lines
+  if(t>nextLine){
+    const txt=C.screenMemories[Math.floor(Math.random()*C.screenMemories.length)];
+    lines.push({txt, x:W*(.15+Math.random()*.7), y:H*(.2+Math.random()*.6), born:t, life:9000});
+    nextLine=t+5000+Math.random()*4000;
+  }
+  for(let i=lines.length-1;i>=0;i--){
+    const L=lines[i], k=(t-L.born)/L.life;
+    if(k>1){ lines.splice(i,1); continue; }
+    const a=Math.sin(k*Math.PI)*.10;           // low alpha, drawn every frame -> soft build-up
+    g.font=`italic ${Math.round(30*dpr)}px Georgia, serif`; g.textAlign='center';
+    g.shadowColor='rgba(185,168,255,.9)'; g.shadowBlur=18*dpr*(1+k);
+    g.fillStyle=`rgba(225,218,255,${a})`;
+    g.fillText(L.txt, L.x+(Math.random()-.5)*2*dpr*k*4, L.y - k*20*dpr);
+  }
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
