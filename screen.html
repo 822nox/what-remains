@@ -3,75 +3,197 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>What Remains Between Us · memory</title>
+<title>What Remains Between Us · screen</title>
 <style>
-  html,body{margin:0; height:100%; background:#050508; overflow:hidden; cursor:none}
+  html,body{margin:0; height:100%; background:#f4f2ec; overflow:hidden; cursor:none}
   canvas{display:block; width:100vw; height:100vh}
-  .corner{position:fixed; right:4vw; bottom:5vh; text-align:center; color:#8a8a99;
-    font:13px/1.5 -apple-system,Helvetica,Arial,sans-serif; letter-spacing:.2em}
-  .corner img{display:block; width:14vh; height:14vh; margin:0 auto 12px; background:#fff; padding:8px; border-radius:6px}
-  .title{position:fixed; left:4vw; top:5vh; color:#55555f; font:12px -apple-system,Helvetica,Arial,sans-serif; letter-spacing:.3em}
+  .corner{position:fixed; right:3vw; bottom:4vh; text-align:center; color:#6a6864;
+    font:12px/1.5 -apple-system,Helvetica,Arial,sans-serif; letter-spacing:.2em}
+  .corner img{display:block; width:15vh; height:15vh; margin:0 auto 10px; border:1px solid #ddd9d0}
 </style>
 </head>
 <body>
 <canvas id="c"></canvas>
-<div class="title">WHAT REMAINS BETWEEN US</div>
-<!-- Put qr.png in this folder and it shows up here -->
 <div class="corner"><img src="qr.png" onerror="this.remove()" alt="">SCAN TO OPEN THE RECORD</div>
-<script src="content.js"></script>
 <script>
-// Loop: two blurry light traces drift close and apart; remembered lines surface and fade.
-const C=window.CONTENT, cv=document.getElementById('c'), g=cv.getContext('2d');
-let W,H,dpr;
-function size(){ dpr=devicePixelRatio||1; W=cv.width=innerWidth*dpr; H=cv.height=innerHeight*dpr; g.fillStyle='#050508'; g.fillRect(0,0,W,H); }
+// Auto-playing loop, no interaction: two people meet, get close, drift apart, go quiet. Then it starts again.
+// Visual language from v3 "Light & Noise" (Vivid palette).
+var PAL={bg:[244,242,236], ink:[28,28,30], A:[236,70,46], B:[28,96,232], M:[150,58,176], stranger:[168,165,160]};
+var EARLY_A=['hi!','are you in this class too?','haha','add me?','merry christmas!','[sticker]'];
+var EARLY_B=['hey','yes!','haha','sure','merry xmas :)','[sticker]'];
+var CLOSE_A=['hahahahaha','omg','home yet?','look at this','[voice 0:07]','[photo]','good night','see you tomorrow','we should go together','miss you'];
+var CLOSE_B=['LOL','no way','just got home','me too!!','[voice 0:12]','[sticker]','night ~','yesss',"you're the best",'deal!'];
+var LATE_A=['how are you?','busy?','free this weekend?','still here','?','…'];
+var LATE_B=['been busy','ok','talk later','reply later','yeah','…'];
+var STAGES=[
+  {key:'meet',    dur:10, from:new Date(2023,11,25), to:new Date(2024,3,1)},
+  {key:'close',   dur:12, from:new Date(2024,3,1),   to:new Date(2025,8,28)},
+  {key:'drift',   dur:10, from:new Date(2025,8,28),  to:new Date(2026,4,20)},
+  {key:'silence', dur:10, from:new Date(2026,4,20),  to:new Date(2026,10,30)},
+  {key:'fade',    dur:3,  from:new Date(2026,10,30), to:new Date(2026,10,30)}
+];
+var MONTHS=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+var FONT='-apple-system,"Helvetica Neue",Helvetica,Arial,"PingFang SC",sans-serif';
+
+var cv=document.getElementById('c'), g=cv.getContext('2d'), W, H, dpr;
+function size(){ dpr=Math.min(2, window.devicePixelRatio||1); W=innerWidth; H=innerHeight; cv.width=W*dpr; cv.height=H*dpr; g.setTransform(dpr,0,0,dpr,0,0); }
 addEventListener('resize', size); size();
 
-const A={col:[123,92,255]}, B={col:[150,150,170]};
-const lines=[]; let nextLine=2000;
+// ---- helpers ----
+function lerp(a,b,t){ return a+(b-a)*t; }
+function clamp(v,a,b){ return Math.max(a, Math.min(b, v)); }
+function ease(t){ return t<0.5 ? 2*t*t : 1-Math.pow(-2*t+2,2)/2; }
+function mix(c1,c2,t){ return [lerp(c1[0],c2[0],t), lerp(c1[1],c2[1],t), lerp(c1[2],c2[2],t)]; }
+function rgba(c,a){ return 'rgba('+Math.round(c[0])+','+Math.round(c[1])+','+Math.round(c[2])+','+(a/255)+')'; }
+function pick(l){ return l[Math.floor(Math.random()*l.length)]; }
+function hash(i,j){ var s=Math.sin(i*127.1+j*311.7)*43758.5453; return s-Math.floor(s); }
+function noise(x,y){ y=y||0; var i=Math.floor(x), j=Math.floor(y), fx=x-i, fy=y-j; var u=fx*fx*(3-2*fx), v=fy*fy*(3-2*fy);
+  return lerp(lerp(hash(i,j),hash(i+1,j),u), lerp(hash(i,j+1),hash(i+1,j+1),u), v); }
+function fmt(d){ return d.getDate()+' '+MONTHS[d.getMonth()]+' '+d.getFullYear(); }
 
-function pos(t, ph){
-  // closeness cycles slowly: together -> apart -> together
-  const close = Math.sin(t*0.00009)*.5+.5;
-  const cx=W/2 + Math.sin(t*0.00013+ph)*W*.22, cy=H/2 + Math.cos(t*0.00011+ph*1.7)*H*.18;
-  const sep = (0.05 + 0.33*(1-close))*W;
-  return {cx,cy,sep,close};
+// ---- state ----
+var stage=0, stageStart=0, rings=[], lastEmit=0, toggle=false, memTint=0, lastUserRing=null;
+var srcA, srcB;
+function reset(){
+  rings=[]; memTint=0; lastUserRing=null;
+  srcA={x:W*0.85, y:H/2}; srcB={x:W*0.15, y:H/2};
 }
-function dot(x,y,col,a,r){
-  g.beginPath(); g.fillStyle=`rgba(${col},${a})`;
-  g.shadowColor=`rgba(${col},${a})`; g.shadowBlur=r*4;
-  g.arc(x,y,r,0,7); g.fill();
+function now(){ return performance.now(); }
+function S(){ return STAGES[stage].key; }
+function T(){ return (now()-stageStart)/1000; }
+function P(){ return clamp(T()/STAGES[stage].dur, 0, 1); }
+function go(i){
+  stage=i; stageStart=now();
+  if(S()==='meet') reset();
+  if(S()==='silence'){
+    lastUserRing=emit(srcA,'A',0,'how have you been?');
+    lastUserRing.v=0.5; lastUserRing.big=true; lastUserRing.ang=-Math.PI/2;
+  }
 }
-function frame(t){
-  // slow fade = memory dissolving
-  g.shadowBlur=0; g.fillStyle='rgba(5,5,8,0.035)'; g.fillRect(0,0,W,H);
-  const p=pos(t,0), ang=t*0.0003;
-  const ax=p.cx+Math.cos(ang)*p.sep/2, ay=p.cy+Math.sin(ang)*p.sep/2;
-  const bx=p.cx-Math.cos(ang)*p.sep/2, by=p.cy-Math.sin(ang)*p.sep/2;
-  // flicker: traces break up when apart (scattered, unreliable)
-  const jitter=(1-p.close)*6*dpr;
-  const r=3*dpr;
-  if(Math.random()>0.25*(1-p.close)) dot(ax+(Math.random()-.5)*jitter, ay+(Math.random()-.5)*jitter, A.col.join(','), .55, r);
-  if(Math.random()>0.25*(1-p.close)) dot(bx+(Math.random()-.5)*jitter, by+(Math.random()-.5)*jitter, B.col.join(','), .45, r);
-  if(p.close>.8) dot((ax+bx)/2,(ay+by)/2,'200,170,255',.12*(p.close-.8)*5, r*3);
+function closeness(){
+  var s=S(), p=P();
+  if(s==='meet') return ease(p)*0.85;
+  if(s==='close') return 0.85+0.15*Math.sin(p*Math.PI);
+  if(s==='drift') return 0.85*(1-ease(p));
+  return 0;
+}
+function sat(){ return S()==='meet' ? clamp(ease(P())*1.4,0,1) : 1; }
+function blendNow(){ if(['meet','close','drift'].indexOf(S())<0) return 0; return clamp((closeness()-0.25)/0.75*0.92, 0, 0.92); }
+function personColor(side){
+  var col=mix(PAL.stranger, side==='A'?PAL.A:PAL.B, sat());
+  return mix(col, PAL.M, Math.max(blendNow(), memTint));
+}
+function storyDate(){ var st=STAGES[stage]; return new Date(st.from.getTime()+(st.to.getTime()-st.from.getTime())*P()); }
+function fragment(side){
+  var s=S(), c=closeness();
+  if(s==='meet' && c<0.45) return pick(side==='A'?EARLY_A:EARLY_B);
+  if(s==='drift' && c<0.5) return pick(side==='A'?LATE_A:LATE_B);
+  return pick(side==='A'?CLOSE_A:CLOSE_B);
+}
+function emit(src, side, c, txt){
+  var R={x:src.x, y:src.y, r:4, v:0.9+c*0.9, side:side, col:personColor(side), a:245, txt:txt,
+    ang:Math.random()*Math.PI*2, seed:Math.random()*1000, amp:5+13*c, lobes:3+Math.floor(Math.random()*4),
+    spin:(Math.random()<.5?-1:1)*(1.6+2*c)};
+  rings.push(R);
+  if(rings.length>70) rings.splice(rings.findIndex(function(r){ return r!==lastUserRing; }),1);
+  return R;
+}
+function moveSources(){
+  var s=S(), p=P(), t=now()/1000, d;
+  if(s==='meet') d=lerp(W*0.7, W*0.06, ease(p));
+  else if(s==='close') d=W*0.06+18*Math.sin(t*1.7);
+  else if(s==='drift') d=lerp(W*0.06, W*0.72, ease(p));
+  else return;
+  var cy=H/2+(noise(t*0.1)-0.5)*H*0.2;
+  srcB.x=lerp(srcB.x, W/2-d/2+(noise(t*0.3,1)-0.5)*40, 0.05);
+  srcB.y=lerp(srcB.y, cy+(noise(t*0.3,2)-0.5)*60, 0.05);
+  srcA.x=lerp(srcA.x, W/2+d/2+(noise(t*0.3,3)-0.5)*40, 0.05);
+  srcA.y=lerp(srcA.y, cy+(noise(t*0.3,4)-0.5)*60, 0.05);
+}
 
-  // remembered lines
-  if(t>nextLine){
-    const txt=C.screenMemories[Math.floor(Math.random()*C.screenMemories.length)];
-    lines.push({txt, x:W*(.15+Math.random()*.7), y:H*(.2+Math.random()*.6), born:t, life:9000});
-    nextLine=t+5000+Math.random()*4000;
+// ---- drawing ----
+function drawRing(R, k){
+  var maxR=Math.max(W,H)*0.75, life=1-R.r/maxR;
+  if(life<=0) return false;
+  var a=R.a*life*k; if(a<1) return true;
+  var n=Math.floor(20+R.r*0.5), tt=now()/1000, amp=R.amp*(0.35+0.65*life);
+  g.fillStyle=rgba(R.col,a);
+  for(var i=0;i<n;i++){
+    var ang=i/n*Math.PI*2;
+    var rr=R.r+Math.sin(ang*R.lobes+tt*R.spin+R.seed)*amp+(noise(R.seed, i*0.3)-0.5)*4;
+    g.beginPath(); g.arc(R.x+Math.cos(ang)*rr, R.y+Math.sin(ang)*rr, 1.6, 0, 7); g.fill();
   }
-  for(let i=lines.length-1;i>=0;i--){
-    const L=lines[i], k=(t-L.born)/L.life;
-    if(k>1){ lines.splice(i,1); continue; }
-    const a=Math.sin(k*Math.PI)*.10;           // low alpha, drawn every frame -> soft build-up
-    g.font=`italic ${Math.round(30*dpr)}px Georgia, serif`; g.textAlign='center';
-    g.shadowColor='rgba(185,168,255,.9)'; g.shadowBlur=18*dpr*(1+k);
-    g.fillStyle=`rgba(225,218,255,${a})`;
-    g.fillText(L.txt, L.x+(Math.random()-.5)*2*dpr*k*4, L.y - k*20*dpr);
+  if(R.txt){
+    g.fillStyle=rgba(R.col, Math.min(255,a*1.3));
+    g.font=(R.big?19:15)+'px '+FONT; g.textAlign='center'; g.textBaseline='middle';
+    g.fillText(R.txt, R.x+Math.cos(R.ang)*R.r, R.y+Math.sin(R.ang)*R.r);
   }
+  return true;
+}
+function drawSource(src, side, on){
+  var col=personColor(side), pulse=1+0.06*Math.sin(now()/300+(side==='A'?0:1.5));
+  g.fillStyle=rgba(col,55*on); g.beginPath(); g.arc(src.x,src.y,29*pulse,0,7); g.fill();
+  g.fillStyle=rgba(col,255*on); g.beginPath(); g.arc(src.x,src.y,11,0,7); g.fill();
+}
+function drawTyping(x,y,col,a){
+  g.font='13px '+FONT; g.textAlign='right'; g.textBaseline='middle';
+  g.fillStyle=rgba(col,a); g.fillText('typing', x+4, y);
+  for(var i=0;i<3;i++){ var k=0.5+0.5*Math.sin(now()/180-i*0.9); g.fillStyle=rgba(col,a*(0.3+0.7*k)); g.beginPath(); g.arc(x+14+i*8,y+1,2.3,0,7); g.fill(); }
+}
+var snow=document.createElement('canvas'), sg=snow.getContext('2d');
+function drawSnow(alpha){
+  alpha*=0.55; if(alpha<=1) return;
+  snow.width=Math.max(1,Math.floor(W/4)); snow.height=Math.max(1,Math.floor(H/4));
+  var img=sg.createImageData(snow.width, snow.height), px=img.data;
+  for(var i=0;i<px.length;i+=4){ var v=Math.random()*255; px[i]=px[i+1]=px[i+2]=v; px[i+3]=255; }
+  sg.putImageData(img,0,0);
+  g.save(); g.imageSmoothingEnabled=false; g.globalAlpha=alpha/255; g.drawImage(snow,0,0,W,H); g.restore();
+}
+function text(s,x,y,size,col,a,align){ g.font=size+'px '+FONT; g.textAlign=align||'left'; g.textBaseline='top'; g.fillStyle=rgba(col,a); g.fillText(s,x,y); }
+
+function frame(){
+  var s=S(), t=T(), p=P();
+  if(STAGES[stage].dur && t>=STAGES[stage].dur) go((stage+1)%STAGES.length);
+  s=S(); t=T(); p=P();
+  g.fillStyle=rgba(PAL.bg,255); g.fillRect(0,0,W,H);
+
+  moveSources();
+  memTint=Math.max(memTint, blendNow()*0.38);
+  var c=closeness(), moving=['meet','close','drift'].indexOf(s)>=0;
+  if(moving && now()-lastEmit>lerp(1800,230,c)){
+    lastEmit=now(); toggle=!toggle;
+    var side=toggle?'A':'B';
+    if(s==='drift' && Math.random()<p*0.6) side='A';
+    emit(side==='A'?srcA:srcB, side, c, Math.random()<0.55?fragment(side):'');
+  }
+
+  var decay = s==='silence' ? clamp((t-6)/(STAGES[3].dur-6),0,1) : 0;
+  var fadeAll = s==='fade' ? 1-p : 1;
+  rings=rings.filter(function(R){
+    if(moving) R.r+=R.v;
+    else if(R===lastUserRing && s==='silence' && R.r<150) R.r+=R.v;
+    var k=1;
+    if(s==='silence' && R!==lastUserRing) k*=1-0.6*decay;
+    return drawRing(R, k*fadeAll);
+  });
+
+  var onA=1, onB=1;
+  if(s==='silence') onB=(t>2.6 && t<5.4) ? 1 : 1-0.7*p;
+  drawSource(srcB,'B',onB*fadeAll);
+  drawSource(srcA,'A',onA*fadeAll);
+
+  if(s==='silence'){
+    if(t>1.2){ var a=140*(1-decay)*clamp((t-1.2)/0.4,0,1); text('Seen 23:47', srcA.x, srcA.y+30, 11, PAL.ink, a, 'center'); }
+    if(t>2.6 && t<5.4) drawTyping(srcB.x, srcB.y+50, personColor('B'), 230);
+    drawSnow(110*decay);
+  }
+  if(s==='fade') drawSnow(110*(1-p));
+
+  text('WHAT REMAINS BETWEEN US', 24, 22, 11, PAL.ink, 90);
+  text(fmt(storyDate()), W-24, 22, 12, PAL.ink, 110*fadeAll, 'right');
   requestAnimationFrame(frame);
 }
-requestAnimationFrame(frame);
+reset(); go(0); requestAnimationFrame(frame);
 </script>
 </body>
 </html>
