@@ -6,215 +6,197 @@
 <meta name="theme-color" content="#0b0b10">
 <title>What Remains Between Us</title>
 <style>
-  :root{
-    --bg:#0b0b10; --panel:#14141b; --line:#26262f;
-    --me:#7b5cff; --them:#2b2b35; --text:#ececf1; --dim:#8a8a99; --faint:#55555f;
-  }
+  :root{--bg:#0b0b10; --panel:#14141b; --line:#26262f; --me:#7b5cff; --them:#2b2b35;
+    --text:#ececf1; --dim:#8a8a99; --faint:#55555f; --mem:#d9cfff}
   *{box-sizing:border-box; -webkit-tap-highlight-color:transparent}
-  html,body{margin:0; height:100%; background:var(--bg); color:var(--text);
+  html,body{margin:0; height:100%; background:var(--bg); color:var(--text); overflow:hidden;
     font:16px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
-    overflow:hidden; -webkit-user-select:none; user-select:none; -webkit-touch-callout:none}
+    -webkit-user-select:none; user-select:none; -webkit-touch-callout:none}
   button{font:inherit; color:inherit; background:none; border:0; cursor:pointer}
   .screen{position:fixed; inset:0; display:none; flex-direction:column; height:100dvh}
   .screen.on{display:flex}
+  .fadein{animation:fade 1.2s ease-out both}
+  @keyframes fade{from{opacity:0}to{opacity:1}}
+  @keyframes pop{from{opacity:0; transform:translateY(8px)}to{opacity:1; transform:none}}
+  .pill{padding:14px 26px; border:1px solid #fff5; border-radius:999px; letter-spacing:.18em; font-size:13px}
 
-  /* ---------- intro ---------- */
+  /* intro */
   #intro canvas{position:absolute; inset:0; width:100%; height:100%}
   #intro .wrap{position:relative; margin:auto; padding:32px; text-align:center; max-width:420px}
-  #intro h1{font-size:13px; letter-spacing:.25em; text-transform:uppercase; color:var(--dim); font-weight:500; margin:0 0 48px}
-  #intro .q{font-size:24px; line-height:1.35; opacity:0; transition:opacity 2s}
-  #intro .note{font-size:14px; color:var(--dim); margin-top:18px; opacity:0; transition:opacity 2s}
-  .pill{display:inline-block; margin-top:56px; padding:14px 26px; border:1px solid #fff4;
-    border-radius:999px; letter-spacing:.18em; font-size:13px; opacity:0; transition:opacity 1.5s;
-    pointer-events:none}
-  .pill.show{opacity:1; pointer-events:auto}
-  .show{opacity:1 !important}
+  #intro h1{font-size:13px; letter-spacing:.25em; color:var(--dim); font-weight:500; margin:0 0 48px}
+  #intro .q{font-size:24px; line-height:1.35}
+  #intro .note{font-size:14px; color:var(--dim); margin-top:18px}
+  #intro .pill{margin-top:56px}
+  .late{opacity:0; pointer-events:none}
 
-  /* ---------- chat ---------- */
+  /* remember stage */
+  #remember{align-items:center; justify-content:center; text-align:center; padding:40px 30px}
+  #remember small{font-size:11px; letter-spacing:.3em; color:#b9a8ffaa}
+  #remember .lines{margin:26px 0 50px}
+  #remember p{font:italic 25px/1.4 Georgia,serif; color:var(--mem); margin:0 0 18px; opacity:0;
+    text-shadow:0 0 18px #b9a8ff88; animation:memIn 2.6s ease-out forwards}
+  @keyframes memIn{0%{opacity:0; filter:blur(10px)}100%{opacity:1; filter:blur(.6px)}}
+
+  /* chat */
   header{display:flex; align-items:center; gap:12px; padding:calc(env(safe-area-inset-top) + 10px) 14px 10px;
     background:var(--panel); border-bottom:1px solid var(--line); flex:none}
   .avatar{width:34px; height:34px; border-radius:50%; background:#3a3a46; display:grid; place-items:center; font-size:14px; color:#ccc}
-  header .who{flex:1}
-  header .who b{display:block; font-weight:600; font-size:16px}
-  header .who span{font-size:12px; color:var(--dim)}
-  header .act{font-size:14px; color:var(--dim); padding:6px 4px}
-  header .act.hide{visibility:hidden}
-
-  .log{flex:1; overflow-y:auto; padding:14px 12px 24px; -webkit-overflow-scrolling:touch; transition:filter .6s, opacity .6s}
-  .date{text-align:center; font-size:12px; color:var(--dim); margin:18px 0 10px}
-  .row{display:flex; margin:3px 0}
+  header .who{flex:1} header .who b{display:block; font-size:16px} header .who span{font-size:12px; color:var(--dim)}
+  .log{flex:1; overflow-y:auto; padding:12px 12px 20px}
+  .memcard{margin:4px auto 14px; max-width:86%; text-align:center; font:italic 14px/1.45 Georgia,serif; color:var(--mem);
+    padding:10px 14px; border-radius:14px; border:1px dashed #b9a8ff55; background:#b9a8ff0b; filter:blur(.4px); opacity:.85}
+  .memcard small{display:block; font:10px -apple-system,Helvetica,sans-serif; letter-spacing:.22em; color:#b9a8ffaa; margin-bottom:4px; font-style:normal}
+  .date{text-align:center; font-size:12px; color:var(--dim); margin:14px 0 10px}
+  .row{display:flex; margin:4px 0; animation:pop .4s ease-out both}
   .row.r{justify-content:flex-end}
-  .msg{max-width:76%; padding:8px 12px 6px; border-radius:18px; background:var(--them); position:relative;
-    animation:pop .35s ease-out; transition:opacity .4s, transform .2s}
+  .msg{max-width:76%; padding:8px 12px 6px; border-radius:18px; background:var(--them); border:1px solid transparent;
+    transition:background-color 1.2s, border-color 1.2s}
   .row.r .msg{background:var(--me)}
-  .msg .t{display:block; text-align:right; font-size:10.5px; color:#ffffff80; margin-top:2px}
-  .msg.gone-text{background:transparent !important; border:1px dashed #ffffff40; color:var(--dim); font-style:italic}
-  .free .msg{cursor:pointer}
-  .free .msg:active{transform:scale(.97)}
+  .msg .tx{transition:opacity .15s}
+  .msg .t{display:block; text-align:right; font-size:10.5px; color:#ffffffaa; margin-top:2px}
+  .msg.key{box-shadow:0 0 0 1px #ffffff30, 0 0 22px #b9a8ff40}
   .seen{text-align:right; font-size:11px; color:var(--dim); margin:2px 4px 0}
-  .memory{margin:14px auto; max-width:80%; text-align:center; font-size:14px; font-style:italic;
-    color:#d9cfff; padding:10px 14px; border-radius:14px; border:1px dashed #b9a8ff66; background:#b9a8ff0d;
-    animation:fade 1.4s ease-out; filter:blur(.3px)}
-  .memory small{display:block; font-style:normal; font-size:10px; letter-spacing:.2em; color:#b9a8ffaa; margin-bottom:4px}
+  .gap{text-align:center; font-size:11px; letter-spacing:.08em; color:#c9b8ff; margin:8px 0; opacity:0; max-height:0; transition:opacity 1.4s, max-height 1.4s}
+  .gap::before,.gap::after{content:""; display:inline-block; width:28px; height:1px; background:#c9b8ff55; vertical-align:middle; margin:0 8px}
   .typing{display:inline-flex; gap:4px; padding:12px 14px; border-radius:18px; background:var(--them)}
   .typing i{width:7px; height:7px; border-radius:50%; background:#aaa; animation:dot 1.2s infinite}
   .typing i:nth-child(2){animation-delay:.2s} .typing i:nth-child(3){animation-delay:.4s}
   @keyframes dot{0%,60%,100%{opacity:.25}30%{opacity:1}}
-  @keyframes pop{from{opacity:0; transform:translateY(6px)}to{opacity:1; transform:none}}
-  @keyframes fade{from{opacity:0}to{opacity:1}}
+  /* residue after delete */
+  .residue .msg, .residue .row.r .msg{background-color:transparent; border:1px dashed #ffffff55}
+  .residue .msg .tx{visibility:hidden}
+  .residue .msg .t{color:var(--text)}
+  .reveal .gap{opacity:1; max-height:30px}
 
-  footer{flex:none; padding:8px 12px calc(env(safe-area-inset-bottom) + 10px); background:var(--panel); border-top:1px solid var(--line)}
-  .input{border:1px solid var(--line); border-radius:20px; padding:9px 14px; color:var(--faint); font-size:14px}
-  .hint{font-size:12.5px; color:var(--dim); text-align:center; margin-bottom:8px; min-height:1em}
+  /* bottom bar */
+  .bar{flex:none; padding:14px 18px calc(env(safe-area-inset-bottom) + 16px); background:var(--panel);
+    border-top:1px solid var(--line); text-align:center; min-height:120px}
+  .bar .cap{font-size:13.5px; color:var(--dim); line-height:1.45; margin-bottom:12px}
+  .bar .btns{display:flex; gap:10px; justify-content:center; align-items:center}
+  .bar .btns .pill{padding:13px 20px}
+  .hold{position:relative; overflow:hidden; padding:15px 26px; border-radius:999px; border:1px solid #ff6b6b99;
+    color:#ff8a8a; letter-spacing:.14em; font-size:13px; touch-action:none}
+  .hold i{position:absolute; left:0; top:0; bottom:0; width:0; background:#ff6b6b33}
+  .hold span{position:relative}
 
-  /* ---------- sheet / overlays ---------- */
-  .dim{position:fixed; inset:0; background:#000a; display:none; z-index:10}
-  .dim.on{display:block}
-  .sheet{position:fixed; left:0; right:0; bottom:0; z-index:11; background:#1b1b23; border-radius:18px 18px 0 0;
-    padding:14px 14px calc(env(safe-area-inset-bottom) + 14px); transform:translateY(110%); transition:transform .25s}
-  .sheet.on{transform:none}
-  .sheet .preview{font-size:14px; color:var(--dim); text-align:center; padding:4px 10px 12px; border-bottom:1px solid var(--line)}
-  .sheet button{display:block; width:100%; padding:15px; font-size:16px; border-bottom:1px solid var(--line); text-align:center}
-  .sheet button.red{color:#ff6b6b}
-  .sheet button:disabled{color:var(--faint)}
-  .sheet button small{display:block; font-size:11.5px; color:var(--faint); margin-top:2px}
-  .sheet button.cancel{border:0; color:var(--dim)}
-
-  #alone{position:fixed; inset:0; z-index:12; background:#000; display:none; flex-direction:column;
-    align-items:center; justify-content:center; padding:40px; text-align:center}
-  #alone.on{display:flex; animation:fade .8s}
-  #alone .txt{font-size:30px; line-height:1.3; max-width:600px}
-  #alone .sub{margin-top:36px; color:var(--dim); font-size:13px}
-
-  .toast{position:fixed; left:50%; bottom:110px; transform:translateX(-50%); background:#000d; padding:9px 16px;
-    border-radius:999px; font-size:13px; z-index:20; opacity:0; transition:opacity .3s; pointer-events:none; white-space:nowrap}
-  .toast.on{opacity:1}
-
-  /* ---------- ending ---------- */
-  #ending .tabs{display:flex; margin:0 14px; padding-top:calc(env(safe-area-inset-top) + 12px); gap:6px}
-  #ending .tabs button{flex:1; padding:10px; border-radius:10px; font-size:14px; color:var(--dim); background:#ffffff08}
-  #ending .tabs button.on{color:var(--text); background:#ffffff1a}
-  #ending .phone{flex:1; margin:10px 14px 0; border:1px solid var(--line); border-radius:18px; overflow:hidden; display:flex; flex-direction:column}
-  #ending .phone header{padding-top:10px}
-  #ending .bottom{flex:none; padding:16px 20px calc(env(safe-area-inset-bottom) + 16px); text-align:center}
-  #ending .cap{font-size:14px; color:var(--dim); line-height:1.45}
-  #ending .ask{font-size:20px; margin:14px 0 14px}
-  #ending .btns{display:flex; gap:10px; justify-content:center}
-  #ending .btns button{padding:11px 18px; border:1px solid #fff4; border-radius:999px; font-size:13px; letter-spacing:.08em}
-  .empty{color:var(--faint); text-align:center; font-size:13px; margin-top:40px}
+  /* print */
+  #print{background:#050507}
+  #print .stage{flex:1; position:relative; overflow:hidden}
+  #paperWrap{position:absolute; left:0; right:0; bottom:0; top:0; overflow-y:auto; display:flex; flex-direction:column; justify-content:flex-end}
+  #paper{width:min(300px,80vw); margin:0 auto; background:#f2eee4; color:#1d1d1d; flex:none;
+    font:12.5px/1.55 "Courier New",Courier,monospace; padding:0 14px; overflow:hidden; height:0;
+    box-shadow:0 0 40px #0008; transition:height .12s linear;
+    -webkit-mask-image:linear-gradient(#000 0,#000 100%)}
+  #paper pre{margin:0; padding:16px 0 4px; white-space:pre; font:inherit}
+  .printer{flex:none; position:relative; height:120px; background:linear-gradient(#26262e,#16161b);
+    border-top:1px solid #3a3a44; display:flex; align-items:center; justify-content:center; gap:14px;
+    padding-bottom:env(safe-area-inset-bottom)}
+  .printer::before{content:""; position:absolute; top:-1px; left:50%; transform:translateX(-50%); width:min(330px,86vw); height:6px;
+    background:#000; border-radius:0 0 4px 4px; box-shadow:inset 0 2px 4px #000}
+  .led{width:8px; height:8px; border-radius:50%; background:#2a2; box-shadow:0 0 8px #3f3}
+  .led.busy{animation:blink .35s infinite}
+  @keyframes blink{50%{opacity:.2}}
+  .printer .st{font-size:12px; letter-spacing:.2em; color:var(--dim)}
+  #printDone{display:none}
+  #printDone .btns{display:flex; gap:10px; justify-content:center}
+  #printDone .pill{padding:12px 16px; font-size:12px}
+  .printer.done .led,.printer.done .st{display:none}
 
   #trace{position:fixed; inset:0; z-index:30; background:#000; display:none; flex-direction:column; align-items:center; justify-content:center; padding:20px; gap:14px}
   #trace.on{display:flex}
-  #trace img{max-width:100%; max-height:72dvh; border:1px solid #333; -webkit-touch-callout:default; -webkit-user-select:auto; user-select:auto}
-  #trace p{color:var(--dim); font-size:13px; margin:0; text-align:center}
+  #trace img{max-width:100%; max-height:74dvh; -webkit-touch-callout:default; -webkit-user-select:auto; user-select:auto}
+  #trace p{color:var(--dim); font-size:13px; margin:0}
   #trace a,#trace button{color:var(--text); font-size:13px; padding:10px 18px; border:1px solid #fff4; border-radius:999px; text-decoration:none}
 </style>
 </head>
 <body>
 
-<!-- 1. INTRO -->
 <section id="intro" class="screen on">
   <canvas id="dots"></canvas>
   <div class="wrap">
-    <h1>What Remains Between Us</h1>
-    <div class="q" id="q"></div>
-    <div class="note" id="note"></div>
-    <button class="pill" id="open">OPEN CHAT RECORD</button>
+    <h1>WHAT REMAINS BETWEEN US</h1>
+    <div class="q late" id="q"></div>
+    <div class="note late" id="note"></div>
+    <button class="pill late" id="open">I REMEMBER</button>
   </div>
 </section>
 
-<!-- 2. CHAT -->
+<section id="remember" class="screen">
+  <small>WHAT YOU REMEMBER</small>
+  <div class="lines" id="memLines"></div>
+  <button class="pill late" id="openRecord"></button>
+</section>
+
 <section id="chat" class="screen">
   <header>
     <div class="avatar" id="av"></div>
     <div class="who"><b id="name"></b><span id="status">last seen a long time ago</span></div>
-    <button class="act" id="skip">Skip</button>
-    <button class="act hide" id="end">End</button>
   </header>
   <div class="log" id="log"></div>
-  <footer>
-    <div class="hint" id="hint"></div>
-    <div class="input">You can't send messages here</div>
-  </footer>
+  <div class="bar" id="bar"></div>
 </section>
 
-<!-- 3. ENDING -->
-<section id="ending" class="screen">
-  <div class="tabs">
-    <button id="tabMine" class="on">Your phone</button>
-    <button id="tabTheirs">Their phone</button>
+<section id="print" class="screen">
+  <div class="stage">
+    <div id="paperWrap"><div id="paper"><pre id="receipt"></pre></div></div>
   </div>
-  <div class="phone">
-    <header>
-      <div class="avatar" id="av2"></div>
-      <div class="who"><b id="name2"></b><span id="who2"></span></div>
-    </header>
-    <div class="log" id="log2"></div>
-  </div>
-  <div class="bottom">
-    <div class="cap" id="cap"></div>
-    <div class="ask" id="ask"></div>
-    <div class="btns">
-      <button id="leave">Leave a trace</button>
-      <button id="again">Start again</button>
-    </div>
-  </div>
+  <div class="printer"><div class="led" id="led"></div><div class="st" id="pst">PRINTING</div><div id="printDone"><div class="btns"><button class="pill" id="save">SAVE A COPY</button><button class="pill" id="again">START AGAIN</button></div></div></div>
 </section>
 
-<div class="dim" id="dim"></div>
-<div class="sheet" id="sheet"></div>
-<div id="alone"><div class="txt" id="aloneTxt"></div><div class="sub">tap to return to the conversation</div></div>
-<div class="toast" id="toast"></div>
 <div id="trace">
-  <img id="traceImg" alt="your trace">
+  <img id="traceImg" alt="receipt">
   <p>Press and hold the image to save it.</p>
   <div style="display:flex;gap:10px"><a id="traceDl" download="what-remains.png">Download</a><button id="traceClose">Close</button></div>
 </div>
 
 <script src="content.js"></script>
 <script>
-const C = window.CONTENT;
-const $ = id => document.getElementById(id);
+var C = window.CONTENT;
+function $(id){ return document.getElementById(id); }
+function esc(s){ return String(s).replace(/[&<>"]/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
+function sleep(ms){ return new Promise(function(r){ setTimeout(r, ms); }); }
+function show(id){ var s=document.querySelectorAll('.screen'); for(var i=0;i<s.length;i++) s[i].classList.toggle('on', s[i].id===id); }
+function later(el, ms){ el.classList.add('late'); el.classList.remove('fadein'); setTimeout(function(){ el.classList.remove('late'); el.classList.add('fadein'); }, ms); }
 
-// ---------- state ----------
-let items, shown, fast, phase, lastRead, endingType;
-function reset(){
-  items = C.chat.map((m,i)=>({...m, i, mine:'ok', theirs:'ok'}));
-  shown = 0; fast = false; phase = 'intro'; lastRead = null; endingType = 'keep';
-}
-reset();
+var ep, epIndex=-1, phase='intro', decided=null, deletedAt=null;
+$('name').textContent = C.friendName;
+$('av').textContent = C.friendName.charAt(0);
 
-// ---------- sound (unlocked by first tap) ----------
-let ac = null;
-function blip(f=660, d=.08, v=.05){
+// ---------------- sound ----------------
+var ac=null;
+function audio(){ try{ ac = ac || new (window.AudioContext||window.webkitAudioContext)(); ac.resume(); }catch(e){} }
+function tone(f, d, v, type){
   if(!ac) return;
-  const o=ac.createOscillator(), g=ac.createGain();
-  o.frequency.value=f; o.type='sine';
-  g.gain.setValueAtTime(v, ac.currentTime); g.gain.exponentialRampToValueAtTime(.0001, ac.currentTime+d+.15);
-  o.connect(g).connect(ac.destination); o.start(); o.stop(ac.currentTime+d+.2);
+  var o=ac.createOscillator(), g=ac.createGain();
+  o.type=type||'sine'; o.frequency.value=f;
+  g.gain.setValueAtTime(v, ac.currentTime); g.gain.exponentialRampToValueAtTime(.0001, ac.currentTime+d);
+  o.connect(g); g.connect(ac.destination); o.start(); o.stop(ac.currentTime+d+.05);
 }
-const sleep = ms => new Promise(r=>setTimeout(r, fast ? Math.min(ms, 40) : ms));
+function noise(d, freq, v){
+  if(!ac) return;
+  var len=Math.floor(ac.sampleRate*d), b=ac.createBuffer(1,len,ac.sampleRate), x=b.getChannelData(0);
+  for(var i=0;i<len;i++) x[i]=(Math.random()*2-1)*(0.6+0.4*Math.sin(i/9));
+  var s=ac.createBufferSource(), f=ac.createBiquadFilter(), g=ac.createGain();
+  s.buffer=b; f.type='bandpass'; f.frequency.value=freq; f.Q.value=1.2; g.gain.value=v;
+  s.connect(f); f.connect(g); g.connect(ac.destination); s.start();
+}
+var hum=null;
+function humOn(){ if(!ac||hum) return; var o=ac.createOscillator(), g=ac.createGain(); o.type='sawtooth'; o.frequency.value=55; g.gain.value=0;
+  var f=ac.createBiquadFilter(); f.type='lowpass'; f.frequency.value=300; o.connect(f); f.connect(g); g.connect(ac.destination); o.start(); hum={o:o,g:g}; }
+function humSet(p){ if(!hum) return; hum.g.gain.setTargetAtTime(p*0.06, ac.currentTime, .05); hum.o.frequency.setTargetAtTime(55+p*60, ac.currentTime, .05); }
+function humOff(){ if(!hum) return; var h=hum; hum=null; h.g.gain.setTargetAtTime(0, ac.currentTime, .05); setTimeout(function(){ h.o.stop(); }, 400); }
 
-// ---------- helpers ----------
-function show(id){ document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('on', s.id===id)); }
-function toast(t){ const e=$('toast'); e.textContent=t; e.classList.add('on'); clearTimeout(toast.h); toast.h=setTimeout(()=>e.classList.remove('on'),2200); }
-function esc(s){ return String(s).replace(/[&<>"]/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
-$('name').textContent = $('name2').textContent = C.friendName;
-$('av').textContent = $('av2').textContent = C.friendName.charAt(0);
-
-// ---------- intro: faint drifting lights ----------
-const cv=$('dots'), cx=cv.getContext('2d');
-const pts=Array.from({length:38},()=>({x:Math.random(),y:Math.random(),r:Math.random()*1.6+.4,s:Math.random()*.0004+.0001,p:Math.random()*6}));
+// ---------------- intro ----------------
+var cv=$('dots'), cx=cv.getContext('2d');
+var pts=[]; for(var i=0;i<38;i++) pts.push({x:Math.random(),y:Math.random(),r:Math.random()*1.6+.4,s:Math.random()*.0004+.0001,p:Math.random()*6});
 function drawDots(t){
-  if(phase!=='intro'){ requestAnimationFrame(drawDots); return; }
-  const w=cv.width=innerWidth*devicePixelRatio, h=cv.height=innerHeight*devicePixelRatio;
-  cx.clearRect(0,0,w,h);
-  for(const p of pts){
-    p.y-=p.s; if(p.y<-.05) p.y=1.05;
-    const a=.15+.25*(Math.sin(t*.001+p.p)*.5+.5);
-    cx.beginPath(); cx.fillStyle=`rgba(200,190,255,${a})`;
-    cx.shadowColor='rgba(180,160,255,.8)'; cx.shadowBlur=10*devicePixelRatio;
-    cx.arc(p.x*w, p.y*h, p.r*devicePixelRatio, 0, 7); cx.fill();
+  if(phase==='intro' || phase==='remember'){
+    var dpr=window.devicePixelRatio||1, w=cv.width=innerWidth*dpr, h=cv.height=innerHeight*dpr;
+    cx.clearRect(0,0,w,h);
+    for(var i=0;i<pts.length;i++){ var p=pts[i]; p.y-=p.s; if(p.y<-.05) p.y=1.05;
+      var a=.15+.25*(Math.sin(t*.001+p.p)*.5+.5);
+      cx.beginPath(); cx.fillStyle='rgba(200,190,255,'+a+')'; cx.shadowColor='rgba(180,160,255,.8)'; cx.shadowBlur=10*dpr;
+      cx.arc(p.x*w,p.y*h,p.r*dpr,0,7); cx.fill(); }
   }
   requestAnimationFrame(drawDots);
 }
@@ -223,198 +205,192 @@ requestAnimationFrame(drawDots);
 function startIntro(){
   phase='intro'; show('intro');
   $('q').innerHTML=C.intro.question; $('note').textContent=C.intro.note;
-  ['q','note','open'].forEach(i=>$(i).classList.remove('show'));
-  setTimeout(()=>$('q').classList.add('show'), 600);
-  setTimeout(()=>$('note').classList.add('show'), 2600);
-  setTimeout(()=>$('open').classList.add('show'), 5200);
+  later($('q'),600); later($('note'),2600); later($('open'),4800);
 }
-$('open').onclick = () => {
-  try{ ac = ac || new (window.AudioContext||window.webkitAudioContext)(); ac.resume(); }catch(e){}
-  blip(520,.1,.04);
-  play();
-};
+$('open').onclick=function(){ audio(); tone(520,.3,.04); pickEpisode(); remember(); };
 
-// ---------- rendering ----------
-// view: 'mine' (my phone) | 'theirs' (their phone)
-function render(log, view, upTo){
-  let h='';
-  const list = items.slice(0, upTo);
-  for(const it of list){
-    if(it.date){ h+=`<div class="date">${esc(it.date)}</div>`; continue; }
-    if(it.memory){
-      if(view==='mine') h+=`<div class="memory" data-mem="1"><small>NOT IN THE RECORD</small>${esc(it.memory)}</div>`;
-      continue;
-    }
-    const right = view==='mine' ? it.from==='me' : it.from==='them';
-    const st = view==='mine' ? it.mine : it.theirs;
-    if(st==='gone') continue;
-    let body, cls='msg';
-    if(st==='both'){
-      const sender = view==='mine' ? it.from==='me' : it.from==='them';
-      body = sender ? 'You deleted this message' : 'This message was deleted';
-      cls+=' gone-text';
-    } else body = esc(it.text);
-    h+=`<div class="row ${right?'r':''}"><div class="${cls}" data-i="${it.i}">${body}<span class="t">${esc(it.time)}</span></div></div>`;
-    if(view==='mine' && it.seen && st==='ok') h+=`<div class="seen">${esc(it.seen)}</div>`;
-  }
-  if(view==='theirs' && !h.includes('row')) h+='';
-  log.innerHTML = h || '<div class="empty">No messages</div>';
+function pickEpisode(){
+  var n=C.episodes.length, k=Math.floor(Math.random()*n);
+  if(n>1 && k===epIndex) k=(k+1)%n;
+  epIndex=k; ep=C.episodes[k]; decided=null; deletedAt=null;
 }
-function scrollDown(log){ log.scrollTop = log.scrollHeight; }
+
+// ---------------- 1. what you remember ----------------
+function remember(){
+  phase='remember'; show('remember');
+  var h=''; for(var i=0;i<ep.remember.length;i++) h+='<p style="animation-delay:'+(0.4+i*2.2)+'s">'+esc(ep.remember[i])+'</p>';
+  $('memLines').innerHTML=h;
+  $('openRecord').textContent=C.texts.openRecord;
+  later($('openRecord'), 1400+ep.remember.length*2200);
+}
+$('openRecord').onclick=function(){ tone(700,.2,.03); openRecord(); };
+
+// ---------------- 2. the record ----------------
+function mins(t){ var a=t.split(':'); return (+a[0])*60+(+a[1]); }
+function gapText(m){ if(m<60) return m+' min later'; var h=Math.floor(m/60), r=m%60; return h+' h'+(r?' '+r+' min':'')+' later'; }
+function gapAt(i){ if(i===0) return null; var g=mins(ep.chat[i].time)-mins(ep.chat[i-1].time); if(g<0) g+=1440; return g; }
+
+async function openRecord(){
+  phase='record'; show('chat');
+  var log=$('log'); log.className='log';
+  $('bar').innerHTML='';
+  var mem='<div class="memcard fadein"><small>WHAT YOU REMEMBER</small>'+ep.remember.map(esc).join('<br>')+'</div>';
+  log.innerHTML=mem+'<div class="date fadein">'+esc(ep.date)+'</div>';
+  await sleep(1200);
+  for(var i=0;i<ep.chat.length;i++){
+    var m=ep.chat[i], g=gapAt(i);
+    if(g!==null && g>=5) log.insertAdjacentHTML('beforeend','<div class="gap">'+gapText(g)+'</div>');
+    if(m.from==='them'){ typing(true); await sleep(1100); typing(false); }
+    else await sleep(900);
+    log.insertAdjacentHTML('beforeend','<div class="row'+(m.from==='me'?' r':'')+'"><div class="msg'+(i===ep.key?' key':'')+'" data-i="'+i+'"><span class="tx">'+esc(m.text)+'</span><span class="t">'+esc(m.time)+'</span></div></div>');
+    tone(m.from==='me'?880:700,.12,.03);
+    log.scrollTop=log.scrollHeight;
+  }
+  if(ep.seen){ await sleep(1200); log.insertAdjacentHTML('beforeend','<div class="seen">'+esc(ep.seen)+'</div>'); }
+  if(ep.noReply){
+    await sleep(1600); typing(true); await sleep(3200); typing(false);
+    log.insertAdjacentHTML('beforeend','<div class="gap">no reply</div>');
+  }
+  await sleep(900);
+  choose();
+}
 function typing(on){
-  const log=$('log'); let t=log.querySelector('.typingRow');
-  if(on && !t){ log.insertAdjacentHTML('beforeend','<div class="row typingRow"><div class="typing"><i></i><i></i><i></i></div></div>'); scrollDown(log); $('status').textContent='typing…'; }
+  var log=$('log'), t=log.querySelector('.typingRow');
+  if(on && !t){ log.insertAdjacentHTML('beforeend','<div class="row typingRow"><div class="typing"><i></i><i></i><i></i></div></div>'); log.scrollTop=log.scrollHeight; $('status').textContent='typing...'; }
   if(!on && t){ t.remove(); $('status').textContent='last seen a long time ago'; }
 }
 
-// ---------- playback ----------
-async function play(){
-  phase='play'; show('chat');
-  const log=$('log'); log.innerHTML=''; $('chat').classList.remove('free');
-  $('skip').classList.remove('hide'); $('end').classList.add('hide');
-  $('hint').textContent='';
-  for(let k=0; k<items.length; k++){
-    if(phase!=='play') return;
-    const it=items[k];
-    if(it.date){ await sleep(900); }
-    else if(it.memory){ await sleep(1400); }
-    else if(it.from==='them'){
-      await sleep(500); typing(true);
-      await sleep(it.wait || 900 + it.text.length*28); typing(false);
-      blip(700,.06,.04);
-    } else {
-      await sleep(it.wait || 800 + it.text.length*22);
-      blip(880,.05,.03);
-    }
-    shown=k+1; render(log,'mine',shown); scrollDown(log);
-    if(it.noReply){
-      await sleep(2200); typing(true);
-      await sleep(3400); typing(false);
-      await sleep(1600);
-    }
+// ---------------- 3. hold to delete / keep ----------------
+var holdP=0, holding=false, lastT=0, rafOn=false;
+function choose(){
+  phase='choose';
+  $('bar').innerHTML='<div class="cap fadein">This is what was written.</div>'+
+    '<div class="btns fadein"><button class="hold" id="hold"><i id="holdFill"></i><span>HOLD TO DELETE</span></button>'+
+    '<button class="pill" id="keep">KEEP</button></div>';
+  var hb=$('hold');
+  hb.addEventListener('pointerdown', function(e){ e.preventDefault(); audio(); holding=true; humOn(); loop(); });
+  ['pointerup','pointerleave','pointercancel'].forEach(function(ev){ hb.addEventListener(ev, function(){ if(holding){ holding=false; } }); });
+  hb.oncontextmenu=function(e){ e.preventDefault(); };
+  $('keep').onclick=function(){ if(phase!=='choose') return; decided='keep'; reveal(C.texts.afterKeep); };
+}
+function msgsInOrder(){
+  var els=[].slice.call(document.querySelectorAll('#log .msg'));
+  els.sort(function(a,b){ return (+a.dataset.i===ep.key) - (+b.dataset.i===ep.key); });
+  return els;
+}
+function dissolve(p){
+  var els=msgsInOrder(), n=els.length;
+  for(var k=0;k<n;k++){
+    var start = n>1 ? (k/(n-1))*0.55 : 0.2;
+    var l=Math.min(1, Math.max(0, (p-start)/0.4));
+    var tx=els[k].querySelector('.tx');
+    tx.style.opacity=1-l; tx.style.filter='blur('+(l*7)+'px)'; tx.style.letterSpacing=(l*0.35)+'em';
   }
-  freeMode();
+  if($('holdFill')) $('holdFill').style.width=(p*100)+'%';
 }
-$('skip').onclick = () => { fast = true; };
-
-function freeMode(){
-  phase='free'; fast=false; shown=items.length;
-  $('chat').classList.add('free');
-  $('skip').classList.add('hide'); $('end').classList.remove('hide');
-  $('hint').textContent='Tap a message to read it again or delete it.';
-  render($('log'),'mine',shown);
+function loop(){
+  if(rafOn) return; rafOn=true; lastT=performance.now();
+  function step(t){
+    var dt=t-lastT; lastT=t;
+    if(holding) holdP=Math.min(1, holdP+dt/2600);
+    else holdP=Math.max(0, holdP-dt/700);
+    dissolve(holdP); humSet(holdP);
+    if(holdP>=1){ rafOn=false; holding=false; humOff(); deleted(); return; }
+    if(!holding && holdP<=0){ rafOn=false; humOff(); return; }
+    requestAnimationFrame(step);
+  }
+  requestAnimationFrame(step);
 }
-
-// ---------- tapping messages ----------
-let holdT=null;
-$('log').addEventListener('click', e=>{
-  if(phase!=='free') return;
-  if(e.target.closest('.memory')){ toast("Memories can't be deleted."); return; }
-  const m=e.target.closest('.msg'); if(!m || m.classList.contains('gone-text')) return;
-  openMsgSheet(+m.dataset.i);
-});
-
-function openSheet(html){
-  $('sheet').innerHTML=html; $('sheet').classList.add('on'); $('dim').classList.add('on');
+function deleted(){
+  phase='residue'; decided='delete'; deletedAt=new Date();
+  noise(.5,180,.25); tone(90,.8,.08,'sine');
+  $('log').classList.add('residue');
+  reveal(C.texts.afterDelete);
 }
-function closeSheet(){ $('sheet').classList.remove('on'); $('dim').classList.remove('on'); }
-$('dim').onclick=closeSheet;
-
-function openMsgSheet(i){
-  const it=items[i], mineMsg = it.from==='me';
-  openSheet(`
-    <div class="preview">“${esc(it.text)}”</div>
-    <button data-a="alone">Read alone</button>
-    <button data-a="me" class="red">Delete for me</button>
-    <button data-a="both" class="red" ${mineMsg?'':'disabled'}>Delete for both
-      ${mineMsg?'':'<small>You can only unsend your own messages</small>'}</button>
-    <button data-a="x" class="cancel">Cancel</button>`);
-  $('sheet').onclick = e=>{
-    const a=e.target.closest('button')?.dataset.a; if(!a) return;
-    closeSheet();
-    if(a==='alone') readAlone(i);
-    if(a==='me'){ it.mine='gone'; render($('log'),'mine',shown); toast('Deleted from your phone only.'); blip(300,.12,.04); }
-    if(a==='both'){ it.mine='both'; it.theirs='both'; render($('log'),'mine',shown); toast('Deleted for both. A trace is left.'); blip(240,.15,.04); }
-  };
+function reveal(cap){
+  phase='residue';
+  $('log').classList.add('reveal');
+  setTimeout(function(){ $('log').scrollTop=$('log').scrollHeight; }, 300);
+  $('bar').innerHTML='<div class="cap fadein">'+cap+'</div><div class="btns fadein"><button class="pill" id="printBtn">PRINT WHAT REMAINS</button></div>';
+  $('printBtn').onclick=startPrint;
 }
 
-function readAlone(i){
-  lastRead=i;
-  $('aloneTxt').textContent=items[i].text;
-  $('alone').classList.add('on');
-}
-$('alone').onclick=()=>$('alone').classList.remove('on');
+// ---------------- 4. print (simulated) ----------------
+var W=32;
+function center(s){ var p=Math.max(0,Math.floor((W-s.length)/2)); return new Array(p+1).join(' ')+s; }
+function rule(){ return new Array(W+1).join('-'); }
+function wrap(s, w){ var words=s.split(' '), out=[], cur=''; words.forEach(function(x){ if((cur+' '+x).trim().length>w){ out.push(cur); cur=x; } else cur=(cur+' '+x).trim(); }); if(cur) out.push(cur); return out; }
+function blocks(n){ return new Array(Math.max(3,Math.min(18,Math.ceil(n/2)))+1).join('#'); }
+function pad2(n){ return (n<10?'0':'')+n; }
+function stamp(d){ return d.getDate()+' '+['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'][d.getMonth()]+' '+d.getFullYear()+'  '+pad2(d.getHours())+':'+pad2(d.getMinutes()); }
 
-// ---------- end ----------
-$('end').onclick=()=>{
-  openSheet(`
-    <div class="preview">Leave the conversation</div>
-    <button data-a="keep">Keep the chat</button>
-    <button data-a="clear" class="red">Delete chat for me<small>Only your copy. They keep theirs.</small></button>
-    <button data-a="x" class="cancel">Cancel</button>`);
-  $('sheet').onclick = e=>{
-    const a=e.target.closest('button')?.dataset.a; if(!a) return;
-    closeSheet();
-    if(a==='clear'){ items.forEach(it=>{ if(it.text) it.mine='gone'; }); render($('log'),'mine',shown); blip(200,.3,.05); setTimeout(ending,1400); }
-    if(a==='keep') ending();
-  };
-};
-
-function ending(){
-  phase='ending'; $('toast').classList.remove('on');
-  const msgs=items.filter(it=>it.text);
-  if(msgs.every(it=>it.mine==='gone')) endingType='all';
-  else if(msgs.some(it=>it.mine==='both')) endingType='both';
-  else if(msgs.some(it=>it.mine==='gone')) endingType='me';
-  else endingType='keep';
-  $('cap').innerHTML=C.endings[endingType];
-  $('ask').textContent=C.endings.question;
-  setTab('mine');
-  show('ending');
-}
-function setTab(v){
-  $('tabMine').classList.toggle('on', v==='mine'); $('tabTheirs').classList.toggle('on', v==='theirs');
-  if(v==='mine'){ $('name2').textContent=C.friendName; $('av2').textContent=C.friendName.charAt(0); $('who2').textContent='on your phone'; }
-  else { $('name2').textContent='You'; $('av2').textContent='Y'; $('who2').textContent='on their phone'; }
-  render($('log2'), v, items.length); scrollDown($('log2'));
-}
-$('tabMine').onclick=()=>setTab('mine');
-$('tabTheirs').onclick=()=>setTab('theirs');
-$('again').onclick=()=>{ reset(); startIntro(); };
-
-// ---------- leave a trace (saveable image) ----------
-$('leave').onclick=()=>{
-  const W=1080, H=1350, c=document.createElement('canvas'); c.width=W; c.height=H;
-  const g=c.getContext('2d');
-  g.fillStyle='#0b0b10'; g.fillRect(0,0,W,H);
-  // each message = a thin line; my side right, their side left
-  const msgs=items.filter(it=>it.text);
-  const top=230, step=(H-560)/Math.max(msgs.length,1);
-  msgs.forEach((it,k)=>{
-    const y=top+k*step, len=60+it.text.length*7;
-    const right=it.from==='me', x= right? W-120-len : 120;
-    g.lineWidth=6; g.lineCap='round';
-    if(it.mine==='ok'){ g.strokeStyle= right? '#7b5cff':'#8a8a99'; g.setLineDash([]); }
-    else if(it.mine==='both'){ g.strokeStyle='#ffffff40'; g.setLineDash([10,14]); }
-    else { g.strokeStyle='#ffffff14'; g.setLineDash([2,16]); }
-    g.beginPath(); g.moveTo(x,y); g.lineTo(x+len,y); g.stroke();
+function receiptLines(){
+  var L=[], del=decided==='delete', words=0, gaps=0;
+  L.push(center('WHAT REMAINS BETWEEN US')); L.push(center('record of '+ep.date.toUpperCase())); L.push(rule());
+  L.push('YOU REMEMBER:');
+  ep.remember.forEach(function(r){ wrap('"'+r+'"', W-2).forEach(function(x){ L.push('  '+x); }); });
+  L.push(rule());
+  ep.chat.forEach(function(m,i){
+    var g=gapAt(i); if(g!==null && g>=5){ L.push('        ...'+gapText(g)); gaps++; }
+    var who=m.from==='me'?'YOU ':'THEM';
+    if(del){ words+=m.text.split(' ').length; L.push(m.time+' '+who+' '+blocks(m.text.length)); }
+    else { var w=wrap(m.text, W-11); L.push(m.time+' '+who+' '+w[0]); for(var k=1;k<w.length;k++) L.push('           '+w[k]); }
   });
-  g.setLineDash([]);
-  // one sentence that remains
-  const keep = lastRead!=null ? items[lastRead] : [...msgs].reverse().find(it=>it.mine==='ok') || msgs[msgs.length-1];
-  g.fillStyle='#ececf1'; g.textAlign='center';
-  g.font='italic 52px Georgia, serif';
-  g.shadowColor='#b9a8ff'; g.shadowBlur=24;
-  g.fillText('“'+keep.text+'”', W/2, H-230, W-160);
-  g.shadowBlur=0;
-  g.fillStyle='#8a8a99'; g.font='26px -apple-system, Helvetica, Arial, sans-serif';
-  g.fillText('WHAT REMAINS BETWEEN US', W/2, 120);
-  const d=new Date();
-  g.fillText(d.toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'})+' · '+({keep:'kept',me:'deleted for me',both:'deleted for both',all:'chat deleted'}[endingType]), W/2, H-120);
-  const url=c.toDataURL('image/png');
+  if(ep.seen) L.push('           '+ep.seen.toLowerCase());
+  if(ep.noReply){ L.push('        ...no reply'); gaps++; }
+  L.push(rule());
+  var now=deletedAt||new Date();
+  if(del){
+    L.push('DELETED   '+stamp(now));
+    L.push('WORDS REMOVED      '+words);
+    L.push('TIMES LEFT         '+ep.chat.length);
+    L.push('GAPS LEFT          '+gaps);
+  } else {
+    L.push('KEPT      '+stamp(now));
+    L.push('WORDS KEPT         '+ep.chat.reduce(function(a,m){ return a+m.text.split(' ').length; },0));
+  }
+  L.push(rule());
+  wrap(C.texts.question, W).forEach(function(x){ L.push(center(x)); });
+  L.push(''); L.push(center('* * *')); L.push('');
+  return L;
+}
+
+async function startPrint(){
+  phase='print'; show('print');
+  var L=receiptLines(), pre=$('receipt'), paper=$('paper');
+  pre.textContent=''; paper.style.height='0px'; $('printDone').style.display='none'; document.querySelector('.printer').classList.remove('done');
+  $('led').classList.add('busy'); $('pst').textContent='PRINTING';
+  tone(1200,.08,.03,'square'); await sleep(250); tone(1500,.08,.03,'square');
+  await sleep(700);
+  noise(.35,120,.2);
+  for(var i=0;i<L.length;i++){
+    pre.textContent += (i?String.fromCharCode(10):'')+L[i];
+    paper.style.height=(pre.offsetHeight)+'px';
+    $('paperWrap').scrollTop=$('paperWrap').scrollHeight;
+    if(L[i].trim()) noise(.09, 1800+Math.random()*900, .18); else noise(.05,600,.08);
+    await sleep(L[i].trim()?150:90);
+  }
+  noise(.25,250,.2);
+  await sleep(400);
+  tone(300,.05,.15,'square'); noise(.04,3000,.4);
+  paper.style.height=(pre.offsetHeight+18)+'px';
+  $('led').classList.remove('busy'); $('pst').textContent='TAKE YOUR RECEIPT';
+  await sleep(600);
+  $('printDone').style.display='block'; document.querySelector('.printer').classList.add('done');
+}
+$('again').onclick=function(){ startIntro(); };
+
+// save a copy as image
+$('save').onclick=function(){
+  var L=receiptLines(), lh=40, padX=50, padY=60, Wc=760, Hc=padY*2+L.length*lh;
+  var c=document.createElement('canvas'); c.width=Wc; c.height=Hc; var g=c.getContext('2d');
+  g.fillStyle='#f2eee4'; g.fillRect(0,0,Wc,Hc);
+  g.fillStyle='#1d1d1d'; g.font='26px "Courier New", Courier, monospace'; g.textBaseline='top';
+  L.forEach(function(s,i){ g.fillText(s, padX, padY+i*lh); });
+  var url=c.toDataURL('image/png');
   $('traceImg').src=url; $('traceDl').href=url; $('trace').classList.add('on');
 };
-$('traceClose').onclick=()=>$('trace').classList.remove('on');
+$('traceClose').onclick=function(){ $('trace').classList.remove('on'); };
 
 startIntro();
 </script>
