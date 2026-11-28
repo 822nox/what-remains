@@ -24,8 +24,8 @@ window.CONTENT = {
       remember: ["We talked until 3am.", "I think they said they were glad we met."],
       chat: [
         { from: "them", text: "Merry Christmas! nice meeting you today", time: "22:14" },
-        { from: "me",   text: "you too. that karaoke was terrible", time: "22:16" },
-        { from: "them", text: "never speak of it again", time: "22:31" },
+        { from: "me",   text: "you too! it's so cold this christmas", time: "22:16" },
+        { from: "them", text: "and it's dark by 4pm lol", time: "22:31" },
         { from: "me",   text: "ok goodnight then", time: "22:32" }
       ],
       key: 3
